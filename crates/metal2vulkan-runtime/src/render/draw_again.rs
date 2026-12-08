@@ -1294,7 +1294,7 @@ impl RenderLowering {
                     if let Some((pool, query)) = query {
                         raw.cmd_begin_query(cb, pool, query, vk::QueryControlFlags::PRECISE);
                     }
-                    super::record_draw_command(raw, cb, kept.command, None, (None, None));
+                    super::record_draw_command(raw, cb, kept.command, None, (None, None), None);
                     if let Some((pool, query)) = query {
                         raw.cmd_end_query(cb, pool, query);
                     }

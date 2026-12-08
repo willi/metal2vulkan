@@ -721,7 +721,7 @@ pub(super) unsafe fn record_draws_in(
     device.cmd_set_scissor(raw, 0, &[area]);
     for &pipeline in pipelines {
         device.cmd_bind_pipeline(raw, vk::PipelineBindPoint::GRAPHICS, pipeline);
-        device.cmd_draw(raw, 3, 1, 0, 0);
+        crate::fragment_routes::draw("copy-blit", || device.cmd_draw(raw, 3, 1, 0, 0));
     }
     device.cmd_end_render_pass(raw);
 }

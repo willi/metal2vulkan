@@ -167,7 +167,7 @@ impl Drop for KeptContext {
         if let Some(pool) = pool {
             let shared = self.device.shared();
             // Its chunks' draws count among those of the command buffer that recorded them.
-            shared.spares.give_command_pool(shared, pool, false, 0);
+            shared.spares.give_command_pool(shared, pool, false, 0, 0);
         }
         lock(&self.descriptors).give_back();
     }

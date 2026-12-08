@@ -191,6 +191,7 @@ macro_rules! commands {
                 command_buffer: vk::CommandBuffer,
                 $($a: $t,)*
             ) $(-> $r)? {
+                let _query = fragment_scope($n, command_buffer);
                 let at = held();
                 crate::shards::add(at, &COUNTS[S][at].0[Command::$v as usize], 1);
                 let real = REAL.$f[S].load(Ordering::Acquire);
@@ -209,6 +210,20 @@ macro_rules! commands {
             }
         )*
     };
+}
+
+#[inline]
+fn fragment_scope(name: &CStr, cb: vk::CommandBuffer) -> Option<crate::fragment_routes::Query> {
+    let route = match name.to_bytes() {
+        n if n.starts_with(b"vkCmdDraw") => None,
+        b"vkCmdBlitImage" => Some("copy-blit"),
+        n if n.starts_with(b"vkCmdClear") => Some("clear"),
+        b"vkCmdExecuteGeneratedCommandsEXT" => Some("other"),
+        _ => return None,
+    };
+    crate::fragment_routes::armed()
+        .then(|| crate::fragment_routes::begin(cb, route))
+        .flatten()
 }
 
 commands! {

@@ -887,12 +887,18 @@ impl Spares {
         mut pool: CommandPool,
         settled: bool,
         recorded: u64,
+        submitted: u64,
     ) {
         // The audit reads the device's timelines inside a section of the exit guard, on
         // whatever thread gives the pool back.
         if let Some(audit) = device.pending_audit() {
             if let Some(_busy) = exit_guard::enter() {
                 audit.check(device.vk(), Freeing::GiveBack, &pool.buffers());
+            }
+        }
+        if crate::fragment_routes::tracking() {
+            for cb in pool.buffers() {
+                crate::fragment_routes::retire(cb, submitted);
             }
         }
         let now = Instant::now();

@@ -663,7 +663,7 @@ fn run_again(check: &LoopCheck, buffer: Hold<CommandBufferShared>) {
             let recorded = buffer.recorded.load(Ordering::Relaxed);
             shared
                 .spares
-                .give_command_pool(shared, pool, settled, recorded);
+                .give_command_pool(shared, pool, settled, recorded, 0);
         }
     }
     *lock(&check.rounds) = Rounds::Ended;

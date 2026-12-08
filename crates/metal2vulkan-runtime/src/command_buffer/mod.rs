@@ -2566,7 +2566,7 @@ impl Drop for CommandBufferShared {
         for pool in pool {
             shared
                 .spares
-                .give_command_pool(shared, pool, false, recorded);
+                .give_command_pool(shared, pool, false, recorded, 0);
         }
         // The storage of its lists of records goes on to the device's next command buffer, what
         // they held going here (`record_storage.rs`).
@@ -3048,7 +3048,7 @@ impl CommandBuffer {
         for pool in pools {
             shared
                 .spares
-                .give_command_pool(shared, pool, false, recorded);
+                .give_command_pool(shared, pool, false, recorded, 0);
         }
         held
     }
@@ -5605,6 +5605,9 @@ impl CommandBufferShared {
     #[cfg_attr(test, track_caller)]
     fn allocate_raw(&self, state: &mut State) -> Result<vk::CommandBuffer, Error> {
         self.allocate(state, vk::CommandBufferLevel::PRIMARY)
+            .inspect(|&cb| {
+                crate::fragment_routes::attach(|| self.device.shared().vk().handle(), cb);
+            })
     }
 
     /// End `state`'s tail, if it has one ([`State::tail`]). Where its batch ended (before part
@@ -5703,7 +5706,9 @@ impl CommandBufferShared {
         if let Some(pool) = &state.rerun_pool {
             return hand_out(&self.device, &mut lock(pool), level);
         }
-        self.allocate(state, level)
+        self.allocate(state, level).inspect(|&cb| {
+            crate::fragment_routes::attach(|| self.device.shared().vk().handle(), cb);
+        })
     }
 
     /// A `VkCommandBuffer` of `level` from this command buffer's pools, its first made on first
@@ -5759,6 +5764,7 @@ impl CommandBufferShared {
     /// [`CommandBuffer::encoder_primary`].
     fn encoder_primary(&self, state: &mut State) -> Result<(vk::CommandBuffer, bool), Error> {
         if let Some(buffer) = self.pool(state)?.take_begun() {
+            crate::fragment_routes::attach(|| self.device.shared().vk().handle(), buffer);
             return Ok((buffer, true));
         }
         Ok((self.allocate_raw(state)?, false))
@@ -6624,10 +6630,15 @@ impl CommandBufferShared {
                 settled_pool = settled.then_some(first.raw);
                 let shared = self.device.shared();
                 let recorded = self.recorded.load(Ordering::Relaxed);
+                let submitted = if crate::fragment_routes::tracking() {
+                    self.kernel.first_submitted()
+                } else {
+                    0
+                };
                 for pool in pools {
                     shared
                         .spares
-                        .give_command_pool(shared, pool, settled, recorded);
+                        .give_command_pool(shared, pool, settled, recorded, submitted);
                 }
             }
             state.unplaced();

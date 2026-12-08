@@ -13935,7 +13935,15 @@ impl Recording<'_> {
                 .multi
                 .filter(|_| s.draws > 1)
                 .map(|multi| (multi, s.draws));
-            record_draw_command(raw, cb, self.draw, self.indirect, (self.mesh, regions));
+            let phase = self.pair.as_ref().map(|pair| pair.phase);
+            record_draw_command(
+                raw,
+                cb,
+                self.draw,
+                self.indirect,
+                (self.mesh, regions),
+                phase,
+            );
             if let Some(pair) = &self.pair {
                 pair.record_after(raw, cb);
             }
@@ -13970,9 +13978,16 @@ unsafe fn record_draw_command(
         Option<&crate::recorder::MeshDraws>,
         Option<(&crate::recorder::MultiDraws, u32)>,
     ),
+    phase: Option<snapshot::Phase>,
 ) {
+    let route = match phase {
+        None => "ordinary",
+        Some(snapshot::Phase::Snapshot) => "snapshot",
+        Some(snapshot::Phase::Drawing) => "snapshot-output",
+        Some(snapshot::Phase::InPlace) => "feedback-in-place",
+    };
     // SAFETY: the caller's contract.
-    unsafe {
+    crate::fragment_routes::draw(route, || unsafe {
         match draw {
             metal2vulkan::vk::DrawCommand::Draw {
                 vertex_count,
@@ -14078,7 +14093,7 @@ unsafe fn record_draw_command(
                 }
             }
         }
-    }
+    });
 }
 
 /// Record extended dynamic `state` at the encoder's value `s` (the draw's input `assembly`,

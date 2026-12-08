@@ -1252,7 +1252,9 @@ impl ShaderResolves {
                     );
                     raw.cmd_set_viewport(command_buffer, 0, &[viewport]);
                     raw.cmd_set_scissor(command_buffer, 0, &[area]);
-                    raw.cmd_draw(command_buffer, 3, 1, 0, 0);
+                    crate::fragment_routes::draw("copy-blit", || {
+                        raw.cmd_draw(command_buffer, 3, 1, 0, 0)
+                    });
                     raw.cmd_end_render_pass(command_buffer);
                 }
             }

@@ -121,6 +121,7 @@ mod fence;
 mod fetch_reach;
 mod fill_value;
 mod fragment_imageblock;
+mod fragment_routes;
 mod framebuffer_fetch;
 mod free_thread;
 mod freed_memory;

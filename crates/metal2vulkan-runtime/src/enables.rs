@@ -1515,6 +1515,10 @@ impl Enables {
         }
     }
 
+    pub(super) fn enable_fragment_routes(&mut self) {
+        self.chain.core.pipeline_statistics_query = vk::TRUE;
+    }
+
     /// Enables `features`' sparse members (`sparse::device::wanted`), the runtime's own need
     /// outside the vocabulary: sparse heaps and their textures.
     pub(super) fn enable_sparse(&mut self, features: &vk::PhysicalDeviceFeatures) {

@@ -2473,6 +2473,15 @@ pub(super) fn create_on(
             sparse::device::wanted(&available)
         });
     enables.enable_sparse(&sparse_features);
+    let fragment_gate = std::env::var_os("METAL2VULKAN_FRAGMENT_ROUTES")
+        .filter(|_| {
+            enabled.driver_id == Some(metal2vulkan::vk::DriverId::MESA_LLVMPIPE)
+                && available.pipeline_statistics_query == vk::TRUE
+        })
+        .map(std::path::PathBuf::from);
+    if fragment_gate.is_some() {
+        enables.enable_fragment_routes();
+    }
     // The device of the plan's queues, else, where the driver refuses it for want of its
     // resources, of the least plan's (`made_within_resources`).
     let least = least_queue_plan(&families, options, cached);
@@ -2590,6 +2599,9 @@ pub(super) fn create_on(
     };
     // SAFETY: the device was made from these parts just now.
     let device = unsafe { Device::assemble(parts) }?;
+    if let Some(gate) = fragment_gate {
+        crate::fragment_routes::start(device.clone(), gate);
+    }
     if let Some(text) = layers_dropped(&instance.dropped_layers, device.name()) {
         device.inform(LAYERS_DROPPED, text);
     }

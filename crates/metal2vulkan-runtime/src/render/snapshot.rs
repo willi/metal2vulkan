@@ -428,7 +428,14 @@ impl KeptReader {
                     );
                 }
                 pair.record(raw, command_buffer, self.layout);
-                super::record_draw_command(raw, command_buffer, command, None, (None, None));
+                super::record_draw_command(
+                    raw,
+                    command_buffer,
+                    command,
+                    None,
+                    (None, None),
+                    Some(pair.phase),
+                );
                 if let Some((pool, query)) = counted {
                     raw.cmd_end_query(command_buffer, pool, query);
                 }
